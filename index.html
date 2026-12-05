@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vigilanze Extra</title>
+<meta name="theme-color" content="#002939">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{--rosso:#9f181e;--blu:#002939;--line:#d8dde2;--bg:#f3f5f7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1a1a1a}
+  header{background:var(--blu);color:#fff;padding:14px 16px;font-weight:700;letter-spacing:.5px}
+  header small{display:block;font-weight:400;opacity:.75;font-size:12px}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0}
+  nav button{flex:1;padding:12px;border:0;background:none;font-weight:600;color:#666;border-bottom:3px solid transparent}
+  nav button.on{color:var(--blu);border-color:var(--rosso)}
+  main{padding:12px;padding-bottom:40px}
+  h2{font-size:13px;color:#fff;margin:14px 0 0;padding:8px 12px;border-radius:8px 8px 0 0}
+  .crcs{background:var(--rosso)} .vf{background:var(--blu)}
+  ol{list-style:none;margin:0;padding:0;background:#fff;border-radius:0 0 8px 8px;border:1px solid var(--line);border-top:0}
+  li{display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line);min-height:52px}
+  li:first-child{border-top:0}
+  .pos{width:26px;height:26px;border-radius:50%;background:#e8ecef;display:grid;place-items:center;font-size:12px;font-weight:700}
+  li:first-child .pos{background:#2e7d32;color:#fff}
+  .nom{flex:1;font-weight:600;font-size:14px}
+  .nom small{display:block;font-weight:400;color:#777;font-size:12px}
+  .ore{font-weight:700;font-variant-numeric:tabular-nums}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
+  .card .riga{display:flex;justify-content:space-between;font-size:14px}
+  .card .sub{color:#666;font-size:12px;margin-top:4px}
+  .card .az{display:flex;gap:8px;margin-top:10px}
+  .btn{border:0;border-radius:8px;padding:10px 14px;font-weight:600;font-size:14px}
+  .b1{background:var(--blu);color:#fff}.b2{background:#e8ecef;color:#222}.b3{background:#fbe9e9;color:var(--rosso)}
+  .stato{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;background:#eee;color:#666}
+  .barrata{opacity:.55}.barrata .riga b{text-decoration:line-through}
+  .velo{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end}
+  .velo.on{display:flex}
+  .foglio{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:18px}
+  .foglio h3{margin:0 0 4px}
+  label{display:block;font-size:12px;color:#555;margin-top:12px;font-weight:600}
+  input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px}
+  .hm{display:flex;gap:8px;align-items:center}.hm input{text-align:center}
+  .foglio .az{display:flex;gap:8px;margin-top:16px}.foglio .az .btn{flex:1;padding:14px}
+  .nota{font-size:12px;color:#777;text-align:center;margin-top:16px}
+  #msg{position:fixed;left:12px;right:12px;bottom:12px;padding:12px;border-radius:8px;background:#222;color:#fff;font-size:14px;display:none;z-index:9}
+  #msg.err{background:var(--rosso)}
+  .btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header>VIGILANZE EXTRA<small>Turno A · ore extra in altri turni</small></header>
+<nav><button class="on" onclick="vai('grad',this)">Graduatoria</button><button onclick="vai('arch',this)">Archivio</button></nav>
+<main>
+  <section id="grad">
+    <h2 class="crcs">GRADUATI (CR / CS)</h2><ol id="lCrcs"></ol>
+    <h2 class="vf">VIGILI DEL FUOCO (VF)</h2><ol id="lVf"></ol>
+    <p class="nota">Tocca un nominativo per assegnare ore extra.<br>Ordine: meno ore in testa, a parità alfabetico.</p>
+  </section>
+  <section id="arch" hidden></section>
+</main>
+
+<div class="velo" id="velo" onclick="if(event.target===this)chiudi()">
+  <div class="foglio">
+    <h3 id="fTit">Assegna ore extra</h3>
+    <label>Nominativo</label><select id="fNom"></select>
+    <label>Ore</label>
+    <div class="hm"><input id="fH" inputmode="numeric" placeholder="HH" maxlength="2"> : <input id="fM" inputmode="numeric" placeholder="MM" maxlength="2"></div>
+    <label>Data</label><input id="fData" type="date">
+    <label>Dove / turno</label><input id="fDove" placeholder="es. Turno C – Teatro Politeama">
+    <label>Inserito da</label><input id="fChi" placeholder="il tuo nome (resta memorizzato)">
+    <div class="az"><button class="btn b2" onclick="chiudi()">Annulla</button><button class="btn b1" id="bOk" onclick="salva()">Conferma</button></div>
+  </div>
+</div>
+
+<div id="msg"></div>
+<script>
+// Indirizzo del backend: NON nel codice (repo pubblico). Arriva una volta col link ...?api=<url> e resta nel telefono.
+var RE_API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+(function(){var u=new URLSearchParams(location.search).get('api');
+  if(u&&RE_API.test(u)){localStorage.setItem('api',u);history.replaceState(null,'',location.pathname)}})();
+var API = localStorage.getItem('api') || '';
+var pers = [], arch = [], corr = null;
+
+function hm(m){return Math.floor(m/60)+','+String(m%60).padStart(2,'0')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function ord(a,b){return a.m-b.m||a.n.localeCompare(b.n,'it')}
+function avviso(t,err){msg.textContent=t;msg.className=err?'err':'';msg.style.display='block';clearTimeout(avviso.t);avviso.t=setTimeout(function(){msg.style.display='none'},err?6000:2500)}
+
+function carica(d){
+  if(d.errore){avviso('Errore: '+d.errore,true);return}
+  pers=d.personale;arch=d.archivio;render();
+}
+function leggi(){
+  if(!API){grad.innerHTML='<p class="nota">App non ancora collegata.<br>Apri il link di attivazione ricevuto, oppure incollalo qui:</p>'
+    +'<input id="fApi" placeholder="link di attivazione"><button class="btn b1" style="width:100%;margin-top:8px" onclick="collega()">Collega</button>';return}
+  fetch(API).then(function(r){return r.json()}).then(carica).catch(function(){avviso('Connessione assente: impossibile leggere i dati',true)});
+}
+function invia(o){
+  bOk.disabled=true;
+  // text/plain evita il preflight CORS verso Apps Script
+  fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})
+   .then(function(d){bOk.disabled=false;if(!d.errore){chiudi();avviso('Salvato')}carica(d)})
+   .catch(function(){bOk.disabled=false;avviso('Connessione assente: NON salvato, riprova',true)});
+}
+
+function riga(p,i){return '<li onclick="apri(\''+esc(p.id)+'\')"><span class="pos">'+(i+1)+'</span><span class="nom">'+esc(p.n)+'<small>'+esc(p.q)+' · '+esc(p.sede)+'</small></span><span class="ore">'+hm(p.m)+'</span></li>'}
+function render(){
+  lCrcs.innerHTML=pers.filter(function(p){return p.q!=='VF'}).sort(ord).map(riga).join('');
+  lVf.innerHTML=pers.filter(function(p){return p.q==='VF'}).sort(ord).map(riga).join('');
+  document.getElementById('arch').innerHTML=arch.length?arch.slice().reverse().map(function(v){
+    var d=String(v.data).split('-').reverse().join('/');
+    return '<div class="card'+(v.st?' barrata':'')+'"><div class="riga"><b>'+esc(v.n)+'</b><span class="ore">'+hm(v.m)+'</span></div>'
+     +'<div class="sub">'+d+' · '+esc(v.dove)+(v.chi?' · da '+esc(v.chi):'')+(v.st?' · <span class="stato">'+esc(v.st)+'</span>':'')+'</div>'
+     +(v.st?'':'<div class="az"><button class="btn b2" onclick="correggi('+v.voce+')">Correggi</button><button class="btn b3" onclick="annulla('+v.voce+')">Annulla</button></div>')+'</div>'}).join('')
+   :'<p class="nota">Nessuna voce registrata.</p>';
+  fNom.innerHTML=pers.slice().sort(function(a,b){return a.n.localeCompare(b.n,'it')}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.n)+'</option>'}).join('');
+}
+function vai(id,b){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');grad.hidden=id!=='grad';document.getElementById('arch').hidden=id!=='arch'}
+function apri(id,v){corr=v||null;fTit.textContent=v?'Correggi voce':'Assegna ore extra';fNom.value=id;
+  fH.value=v?Math.floor(v.m/60):'';fM.value=v?String(v.m%60).padStart(2,'0'):'';
+  fData.value=v?v.data:new Date().toISOString().slice(0,10);fDove.value=v?v.dove:'';
+  fChi.value=localStorage.getItem('chi')||'';velo.classList.add('on')}
+function chiudi(){velo.classList.remove('on')}
+function salva(){
+  var h=+fH.value||0,mm=+fM.value||0,m=h*60+mm;
+  if(mm>59||m<=0||m>1440){avviso('Ore non valide',true);return}
+  if(!fData.value){avviso('Data mancante',true);return}
+  localStorage.setItem('chi',fChi.value.trim());
+  var o={a:corr?'correggi':'aggiungi',id:fNom.value,min:m,data:fData.value,dove:fDove.value.trim(),chi:fChi.value.trim()};
+  if(corr)o.voce=corr.voce;
+  invia(o);
+}
+function correggi(voce){var v=arch.find(function(x){return x.voce===voce});apri(v.id,v)}
+function annulla(voce){var v=arch.find(function(x){return x.voce===voce});
+  if(!confirm('Annullare '+hm(v.m)+' ore di '+v.n+'?'))return;invia({a:'annulla',voce:voce})}
+
+function collega(){var u=fApi.value.trim(),m=u.match(/[?&]api=([^&]+)/);if(m)u=decodeURIComponent(m[1]);
+  if(!RE_API.test(u)){avviso('Link non valido',true);return}
+  localStorage.setItem('api',u);location.reload()}
+leggi();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
