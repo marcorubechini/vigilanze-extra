@@ -8,42 +8,67 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root{--rosso:#9f181e;--blu:#002939;--line:#d8dde2;--bg:#f3f5f7}
+  :root{--rosso:#9f181e;--blu:#002939;--verde:#2e7d32;--line:#d8dde2;--bg:#f3f5f7}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1a1a1a}
-  header{background:var(--blu);color:#fff;padding:14px 16px;font-weight:700;letter-spacing:.5px}
+  header{background:var(--blu);color:#fff;padding:12px 16px;font-weight:700;letter-spacing:.5px}
   header small{display:block;font-weight:400;opacity:.75;font-size:12px}
-  nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0}
-  nav button{flex:1;padding:12px;border:0;background:none;font-weight:600;color:#666;border-bottom:3px solid transparent}
+  .top{position:sticky;top:0;z-index:5;background:var(--bg)}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+  nav button{flex:1;padding:13px 4px;border:0;background:none;font-weight:700;font-size:14px;color:#777;border-bottom:3px solid transparent}
   nav button.on{color:var(--blu);border-color:var(--rosso)}
-  main{padding:12px;padding-bottom:40px}
-  h2{font-size:13px;color:#fff;margin:14px 0 0;padding:8px 12px;border-radius:8px 8px 0 0}
-  .crcs{background:var(--rosso)} .vf{background:var(--blu)}
-  ol{list-style:none;margin:0;padding:0;background:#fff;border-radius:0 0 8px 8px;border:1px solid var(--line);border-top:0}
-  li{display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line);min-height:52px}
+  .barra{display:flex;gap:8px;padding:10px 12px}
+  .barra input{flex:1;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px}
+  .barra button{border:0;border-radius:10px;padding:0 14px;font-weight:700;font-size:14px;background:#e3e8ec;color:var(--blu)}
+  .barra button.on{background:var(--blu);color:#fff}
+  body.archivio .barra{display:none}
+  main{padding:0 12px 40px}
+  body.archivio main{padding-top:12px}
+  /* riquadro confronto */
+  #conf{display:none;background:#fff;border:2px solid var(--blu);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  #conf.on{display:block}
+  #conf .tit{font-size:12px;color:#666;font-weight:600;margin-bottom:6px}
+  #conf .c{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  #conf .c:first-of-type{border-top:0}
+  #conf .badge{font-size:11px;font-weight:800;background:var(--verde);color:#fff;padding:3px 7px;border-radius:6px}
+  #conf .motivo{font-size:13px;color:var(--verde);font-weight:600;margin-top:6px}
+  #conf .vuoto{font-size:13px;color:#666}
+  /* gruppi a pari ore */
+  .gruppo{font-size:12px;font-weight:700;color:#555;margin:14px 2px 6px;display:flex;align-items:center;gap:8px}
+  .gruppo:after{content:"";flex:1;height:1px;background:#c9d1d7}
+  ol{list-style:none;margin:0;padding:0;background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+  li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);min-height:58px}
   li:first-child{border-top:0}
-  .pos{width:26px;height:26px;border-radius:50%;background:#e8ecef;display:grid;place-items:center;font-size:12px;font-weight:700}
-  li:first-child .pos{background:#2e7d32;color:#fff}
-  .nom{flex:1;font-weight:600;font-size:14px}
-  .nom small{display:block;font-weight:400;color:#777;font-size:12px}
-  .ore{font-weight:700;font-variant-numeric:tabular-nums}
-  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
-  .card .riga{display:flex;justify-content:space-between;font-size:14px}
+  li.sel{background:#e7f0f5}
+  .pos{min-width:30px;font-size:20px;font-weight:800;color:#9aa5ad;text-align:center}
+  .top1 .pos{color:var(--verde)}
+  .chk{display:none;width:24px;height:24px;border-radius:50%;border:2px solid #9aa5ad;flex:none}
+  body.confronta .chk{display:block}
+  li.sel .chk{background:var(--blu);border-color:var(--blu);box-shadow:inset 0 0 0 4px #fff}
+  .nom{flex:1;min-width:0}
+  .cog{font-size:17px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nm{font-size:13px;color:#555}
+  .nm span{color:#999}
+  .pill{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:20px;min-width:62px;text-align:center}
+  /* archivio */
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+  .card .riga{display:flex;justify-content:space-between;align-items:center;font-size:15px}
   .card .sub{color:#666;font-size:12px;margin-top:4px}
   .card .az{display:flex;gap:8px;margin-top:10px}
   .btn{border:0;border-radius:8px;padding:10px 14px;font-weight:600;font-size:14px}
   .b1{background:var(--blu);color:#fff}.b2{background:#e8ecef;color:#222}.b3{background:#fbe9e9;color:var(--rosso)}
   .stato{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;background:#eee;color:#666}
   .barrata{opacity:.55}.barrata .riga b{text-decoration:line-through}
-  .velo{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end}
+  /* pannello inserimento */
+  .velo{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:8}
   .velo.on{display:flex}
   .foglio{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:18px}
   .foglio h3{margin:0 0 4px}
   label{display:block;font-size:12px;color:#555;margin-top:12px;font-weight:600}
-  input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px}
+  .foglio input,.foglio select,#fApi{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px}
   .hm{display:flex;gap:8px;align-items:center}.hm input{text-align:center}
   .foglio .az{display:flex;gap:8px;margin-top:16px}.foglio .az .btn{flex:1;padding:14px}
-  .nota{font-size:12px;color:#777;text-align:center;margin-top:16px}
+  .nota{font-size:12px;color:#777;text-align:center;margin-top:14px}
   #msg{position:fixed;left:12px;right:12px;bottom:12px;padding:12px;border-radius:8px;background:#222;color:#fff;font-size:14px;display:none;z-index:9}
   #msg.err{background:var(--rosso)}
   .btn:disabled{opacity:.5}
@@ -51,14 +76,14 @@
 </head>
 <body>
 <header>VIGILANZE EXTRA<small>Turno A · ore extra in altri turni</small></header>
-<nav><button class="on" onclick="vai('grad',this)">Graduatoria</button><button onclick="vai('arch',this)">Archivio</button></nav>
+<div class="top">
+  <nav><button class="on" data-t="CRCS">CR / CS</button><button data-t="VF">VF</button><button data-t="ARCH">Archivio</button></nav>
+  <div class="barra"><input id="cerca" placeholder="Cerca cognome…" autocomplete="off"><button id="bConf">Confronta</button></div>
+</div>
 <main>
-  <section id="grad">
-    <h2 class="crcs">GRADUATI (CR / CS)</h2><ol id="lCrcs"></ol>
-    <h2 class="vf">VIGILI DEL FUOCO (VF)</h2><ol id="lVf"></ol>
-    <p class="nota">Tocca un nominativo per assegnare ore extra.<br>Ordine: meno ore in testa, a parità alfabetico.</p>
-  </section>
-  <section id="arch" hidden></section>
+  <div id="conf"></div>
+  <div id="lista"></div>
+  <p class="nota" id="nota">Tocca un nome per assegnare ore.<br>Ordine: meno ore in testa, a parità alfabetico.</p>
 </main>
 
 <div class="velo" id="velo" onclick="if(event.target===this)chiudi()">
@@ -81,20 +106,24 @@ var RE_API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 (function(){var u=new URLSearchParams(location.search).get('api');
   if(u&&RE_API.test(u)){localStorage.setItem('api',u);history.replaceState(null,'',location.pathname)}})();
 var API = localStorage.getItem('api') || '';
-var pers = [], arch = [], corr = null;
+var pers = [], arch = [], corr = null, tab = 'CRCS', sel = [], confronta = false;
 
 function hm(m){return Math.floor(m/60)+','+String(m%60).padStart(2,'0')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function ord(a,b){return a.m-b.m||a.n.localeCompare(b.n,'it')}
 function avviso(t,err){msg.textContent=t;msg.className=err?'err':'';msg.style.display='block';clearTimeout(avviso.t);avviso.t=setTimeout(function(){msg.style.display='none'},err?6000:2500)}
+function colore(m,max){ // verde a 0 ore, poi blu sempre più scuro
+  if(!m)return 'background:#e3f3e5;color:#1b5e20';
+  var t=Math.min(1,m/(max||1)); return 'background:hsl(200,'+(35+40*t)+'%,'+(88-50*t)+'%);color:'+(t>.5?'#fff':'#0b3147');}
 
 function carica(d){
   if(d.errore){avviso('Errore: '+d.errore,true);return}
-  pers=d.personale;arch=d.archivio;render();
+  // c/nm = cognome/nome separati; se il backend non li manda si usa il nominativo intero
+  pers=d.personale.map(function(p){p.c=p.c||p.n;p.nm=p.nm||'';return p});arch=d.archivio;render();
 }
 function leggi(){
-  if(!API){grad.innerHTML='<p class="nota">App non ancora collegata.<br>Apri il link di attivazione ricevuto, oppure incollalo qui:</p>'
-    +'<input id="fApi" placeholder="link di attivazione"><button class="btn b1" style="width:100%;margin-top:8px" onclick="collega()">Collega</button>';return}
+  if(!API){lista.innerHTML='<p class="nota">App non ancora collegata.<br>Apri il link di attivazione ricevuto, oppure incollalo qui:</p>'
+    +'<input id="fApi" placeholder="link di attivazione"><button class="btn b1" style="width:100%;margin-top:8px" onclick="collega()">Collega</button>';nota.hidden=true;return}
   fetch(API).then(function(r){return r.json()}).then(carica).catch(function(){avviso('Connessione assente: impossibile leggere i dati',true)});
 }
 function invia(o){
@@ -105,19 +134,60 @@ function invia(o){
    .catch(function(){bOk.disabled=false;avviso('Connessione assente: NON salvato, riprova',true)});
 }
 
-function riga(p,i){return '<li onclick="apri(\''+esc(p.id)+'\')"><span class="pos">'+(i+1)+'</span><span class="nom">'+esc(p.n)+'<small>'+esc(p.q)+' · '+esc(p.sede)+'</small></span><span class="ore">'+hm(p.m)+'</span></li>'}
+function gruppo(){return pers.filter(function(p){return tab==='VF'?p.q==='VF':p.q!=='VF'}).sort(ord)}
 function render(){
-  lCrcs.innerHTML=pers.filter(function(p){return p.q!=='VF'}).sort(ord).map(riga).join('');
-  lVf.innerHTML=pers.filter(function(p){return p.q==='VF'}).sort(ord).map(riga).join('');
-  document.getElementById('arch').innerHTML=arch.length?arch.slice().reverse().map(function(v){
+  document.body.classList.toggle('confronta',confronta);
+  document.body.classList.toggle('archivio',tab==='ARCH');
+  bConf.classList.toggle('on',confronta); bConf.textContent=confronta?'Fine':'Confronta';
+  if(tab==='ARCH'){conf.className='';nota.hidden=true;renderArch();return}
+  nota.hidden=false;
+  var g=gruppo(), max=Math.max.apply(null,g.map(function(p){return p.m}).concat(0)), q=cerca.value.trim().toUpperCase();
+  var pos={}; g.forEach(function(p,i){pos[p.id]=i+1});
+  var vis=g.filter(function(p){return !q||p.c.toUpperCase().indexOf(q)===0||p.n.toUpperCase().indexOf(q)>=0});
+  var h='',ult=null,buf=[];
+  function chiudiGruppo(){if(!buf.length)return;var n=buf.length;
+    h+='<div class="gruppo">'+hm(ult)+' ore'+(n>1?' · '+n+' a pari merito':'')+'</div><ol>'+buf.join('')+'</ol>';buf=[]}
+  vis.forEach(function(p){
+    if(p.m!==ult){chiudiGruppo();ult=p.m}
+    buf.push('<li data-id="'+esc(p.id)+'" class="'+(pos[p.id]===1?'top1 ':'')+(sel.indexOf(p.id)>=0?'sel':'')+'">'
+      +'<span class="chk"></span><span class="pos">'+pos[p.id]+'</span>'
+      +'<span class="nom"><div class="cog">'+esc(p.c)+'</div><div class="nm">'+esc(p.nm)+' <span>· '+esc(p.q)+' · '+esc(p.sede)+'</span></div></span>'
+      +'<span class="pill" style="'+colore(p.m,max)+'">'+hm(p.m)+'</span></li>');
+  });
+  chiudiGruppo();
+  lista.innerHTML=h||'<p class="nota">Nessun nome trovato.</p>';
+  renderConf();
+  fNom.innerHTML=pers.slice().sort(function(a,b){return a.n.localeCompare(b.n,'it')}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.n)+'</option>'}).join('');
+}
+function renderConf(){
+  if(!confronta){conf.className='';return}
+  conf.className='on';
+  var s=pers.filter(function(p){return sel.indexOf(p.id)>=0}).sort(ord);
+  if(s.length<2){conf.innerHTML='<div class="vuoto">Tocca i candidati da confrontare ('+s.length+' scelti).</div>';return}
+  var a=s[0],b=s[1];
+  var motivo=a.m<b.m?'Meno ore: '+hm(a.m)+' contro '+hm(b.m):'Pari ore ('+hm(a.m)+'): decide l\'ordine alfabetico';
+  conf.innerHTML='<div class="tit">CONFRONTO</div>'+s.map(function(p,i){
+    return '<div class="c">'+(i===0?'<span class="badge">PRECEDENZA</span>':'<span class="pos" style="font-size:15px">'+(i+1)+'°</span>')
+      +'<span class="nom"><div class="cog">'+esc(p.c)+'</div><div class="nm">'+esc(p.nm)+'</div></span><span class="pill" style="'+colore(p.m,1)+'">'+hm(p.m)+'</span></div>'}).join('')
+    +'<div class="motivo">'+motivo+'</div>';
+}
+function renderArch(){
+  lista.innerHTML=arch.length?arch.slice().reverse().map(function(v){
     var d=String(v.data).split('-').reverse().join('/');
-    return '<div class="card'+(v.st?' barrata':'')+'"><div class="riga"><b>'+esc(v.n)+'</b><span class="ore">'+hm(v.m)+'</span></div>'
+    return '<div class="card'+(v.st?' barrata':'')+'"><div class="riga"><b>'+esc(v.n)+'</b><span class="pill" style="'+colore(v.m,1)+'">'+hm(v.m)+'</span></div>'
      +'<div class="sub">'+d+' · '+esc(v.dove)+(v.chi?' · da '+esc(v.chi):'')+(v.st?' · <span class="stato">'+esc(v.st)+'</span>':'')+'</div>'
      +(v.st?'':'<div class="az"><button class="btn b2" onclick="correggi('+v.voce+')">Correggi</button><button class="btn b3" onclick="annulla('+v.voce+')">Annulla</button></div>')+'</div>'}).join('')
    :'<p class="nota">Nessuna voce registrata.</p>';
-  fNom.innerHTML=pers.slice().sort(function(a,b){return a.n.localeCompare(b.n,'it')}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.n)+'</option>'}).join('');
 }
-function vai(id,b){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');grad.hidden=id!=='grad';document.getElementById('arch').hidden=id!=='arch'}
+
+lista.onclick=function(e){var li=e.target.closest('li');if(!li)return;var id=li.dataset.id;
+  if(confronta){var i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else sel.push(id);render()}
+  else apri(id)};
+bConf.onclick=function(){confronta=!confronta;sel=[];render()};
+cerca.oninput=render;
+document.querySelector('nav').onclick=function(e){var b=e.target.closest('button');if(!b||!API)return;
+  document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});tab=b.dataset.t;sel=[];render()};
+
 function apri(id,v){corr=v||null;fTit.textContent=v?'Correggi voce':'Assegna ore extra';fNom.value=id;
   fH.value=v?Math.floor(v.m/60):'';fM.value=v?String(v.m%60).padStart(2,'0'):'';
   fData.value=v?v.data:new Date().toISOString().slice(0,10);fDove.value=v?v.dove:'';
