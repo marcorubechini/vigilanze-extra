@@ -90,6 +90,11 @@
   .t:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
   .t.az{background:none;border:0;font-size:14px;color:#555}
   #pinScr.blocco .t{opacity:.4;pointer-events:none}
+  #pinScr.att .t{opacity:.4;pointer-events:none}
+  #pinScr.att .esito{color:var(--blu)}
+  #pinScr.att .p{animation:pulsa 1.2s ease-in-out infinite}
+  @keyframes pulsa{50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){#pinScr.att .p{animation:none}}
 </style>
 </head>
 <body>
@@ -180,19 +185,23 @@ function mostraPin(stato,v){
   if(pBlocco){clearTimeout(mostraPin.t);mostraPin.t=setTimeout(function(){pinScr.className='';leggi()},Math.max(1000,v-Date.now()+1000))}
 }
 function tasto(c){
-  if(pBlocco)return;
+  if(pBlocco||pinScr.classList.contains('att'))return;
   if(pinScr.classList.contains('err'))mostraPin();
   if(c==='<'){pinIns=pinIns.slice(0,-1);pallini(pinIns.length);return}
   if(pinIns.length>=4)return;
   pinIns+=c;pallini(pinIns.length);
   if(pinIns.length<4)return;
   var prova=pinIns;pin=prova;
+  // attesa: il backend può impiegare diversi secondi (avvio a freddo di Apps Script)
+  pinScr.classList.add('att');pEsito.textContent='Verifico il PIN…';
+  var lento=setTimeout(function(){pEsito.textContent='Ci sto mettendo più del solito…'},8000);
   chiama({a:'leggi'}).then(function(d){
+    clearTimeout(lento);pinScr.classList.remove('att');
     if(!passa(d)){pin=localStorage.getItem('pin')||'';return} // PIN provato e non confermato: non resta in uso
     localStorage.setItem('pin',prova);pinScr.className='';
     if(d.errore){avviso('Errore: '+d.errore,true);return}
     carica(d);
-  }).catch(function(){pin='';mostraPin();avviso('Connessione assente: riprova',true)});
+  }).catch(function(){clearTimeout(lento);pin='';mostraPin();avviso('Connessione assente: riprova',true)});
 }
 (function(){var h='';for(var i=1;i<=9;i++)h+='<button class="t">'+i+'</button>';
   tasti.innerHTML=h+'<span></span><button class="t">0</button><button class="t az" aria-label="Cancella" data-c="<">⌫</button>';
