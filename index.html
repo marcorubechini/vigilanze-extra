@@ -74,6 +74,22 @@
   #msg{position:fixed;left:12px;right:12px;bottom:12px;padding:12px;border-radius:8px;background:#222;color:#fff;font-size:14px;display:none;z-index:9}
   #msg.err{background:var(--rosso)}
   .btn:disabled{opacity:.5}
+  /* schermata PIN */
+  #pinScr{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
+  #pinScr.on{display:flex}
+  #pinScr main{padding:32px 16px;text-align:center}
+  #pinScr h1{margin:0 0 8px;font-size:22px;color:var(--blu)}
+  #pinScr .sub{margin:0 0 24px;font-size:16px;color:#555}
+  .pallini{display:flex;justify-content:center;gap:16px;margin-bottom:8px}
+  .pallini .p{width:20px;height:20px;border-radius:50%;border:2px solid var(--blu)}
+  .pallini .p.on{background:var(--blu)}
+  #pinScr.err .p{border-color:var(--rosso);background:var(--rosso)}
+  .esito{min-height:24px;margin:8px 0 16px;font-size:16px;font-weight:600;color:var(--rosso)}
+  .tasti{display:grid;grid-template-columns:repeat(3,72px);gap:16px;justify-content:center}
+  .t{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:26px;font-weight:700;color:var(--blu);font-variant-numeric:tabular-nums}
+  .t:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+  .t.az{background:none;border:0;font-size:14px;color:#555}
+  #pinScr.blocco .t{opacity:.4;pointer-events:none}
 </style>
 </head>
 <body>
@@ -101,13 +117,23 @@
   </div>
 </div>
 
+<div id="pinScr">
+  <header>VIGILANZE EXTRA<small>Turno A · ore extra in altri turni</small></header>
+  <main>
+    <h1 id="pTit">Inserisci il PIN</h1>
+    <p class="sub" id="pSub">4 cifre. Lo chiedo una volta sola su questo telefono.</p>
+    <div class="pallini"><span class="p"></span><span class="p"></span><span class="p"></span><span class="p"></span></div>
+    <div class="esito" id="pEsito"></div>
+    <div class="tasti" id="tasti"></div>
+  </main>
+</div>
+
 <div id="msg"></div>
 <script>
-// Indirizzo del backend: NON nel codice (repo pubblico). Arriva una volta col link ...?api=<url> e resta nel telefono.
-var RE_API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-(function(){var u=new URLSearchParams(location.search).get('api');
-  if(u&&RE_API.test(u)){localStorage.setItem('api',u);history.replaceState(null,'',location.pathname)}})();
-var API = localStorage.getItem('api') || '';
+// L'indirizzo del backend può essere pubblico: senza il PIN (4 cifre, controllato dal backend) non dà nessun dato.
+var API = 'https://script.google.com/macros/s/AKfycbzwpZA_t40T7khbIb2cMeP0ZQrmdrs3m4M5MnbPT4G2cKmDnrl62NkSKXhMUGRgs_bX/exec';
+localStorage.removeItem('api'); // vecchio link di attivazione (prova): non serve più
+var pin = localStorage.getItem('pin') || '', pinIns = '';
 var pers = [], arch = [], corr = null, tab = 'CRCS', sel = [], confronta = false;
 
 function hm(m){return Math.floor(m/60)+','+String(m%60).padStart(2,'0')}
@@ -123,18 +149,57 @@ function carica(d){
   // c/nm = cognome/nome separati; se il backend non li manda si usa il nominativo intero
   pers=d.personale.map(function(p){p.c=p.c||p.n;p.nm=p.nm||'';return p});arch=d.archivio;render();
 }
+// Ogni richiesta è un POST col PIN nel corpo (mai nell'indirizzo). text/plain evita il preflight CORS verso Apps Script
+function chiama(o){o.pin=pin;return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function passa(d){ // false se il backend ha rifiutato il PIN (e mostra la schermata PIN)
+  if(d.blocco){mostraPin('blocco',d.blocco);return false}
+  if(d.pinErrato){pin='';localStorage.removeItem('pin');mostraPin('errato',d.restano);return false}
+  return true;
+}
 function leggi(){
-  if(!API){lista.innerHTML='<p class="nota">App non ancora collegata.<br>Apri il link di attivazione ricevuto, oppure incollalo qui:</p>'
-    +'<input id="fApi" placeholder="link di attivazione"><button class="btn b1" style="width:100%;margin-top:8px" onclick="collega()">Collega</button>';nota.hidden=true;return}
-  fetch(API).then(function(r){return r.json()}).then(carica).catch(function(){avviso('Connessione assente: impossibile leggere i dati',true)});
+  if(!/^\d{4}$/.test(pin)){mostraPin();return}
+  chiama({a:'leggi'}).then(function(d){if(passa(d))carica(d)}).catch(function(){avviso('Connessione assente: impossibile leggere i dati',true)});
 }
 function invia(o){
   bOk.disabled=true;
-  // text/plain evita il preflight CORS verso Apps Script
-  fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})
-   .then(function(d){bOk.disabled=false;if(!d.errore){chiudi();avviso('Salvato')}carica(d)})
+  chiama(o).then(function(d){bOk.disabled=false;if(!passa(d))return;if(!d.errore){chiudi();avviso('Salvato')}carica(d)})
    .catch(function(){bOk.disabled=false;avviso('Connessione assente: NON salvato, riprova',true)});
 }
+
+// schermata PIN
+var pBlocco=false;
+function pallini(n,tutti){document.querySelectorAll('.pallini .p').forEach(function(p,i){p.classList.toggle('on',tutti||i<n)})}
+function mostraPin(stato,v){
+  pinIns='';pBlocco=stato==='blocco';
+  pinScr.className='on'+(stato==='errato'?' err':'')+(pBlocco?' blocco':'');
+  pallini(0,stato==='errato');
+  pTit.textContent=pBlocco?'Troppi tentativi':'Inserisci il PIN';
+  pSub.textContent=pBlocco?'Accesso bloccato per 15 minuti.':'4 cifre. Lo chiedo una volta sola su questo telefono.';
+  pEsito.textContent=stato==='errato'?'PIN sbagliato. Hai ancora '+v+(v===1?' tentativo.':' tentativi.')
+    :pBlocco?'Riprova alle '+new Date(v).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+  if(pBlocco){clearTimeout(mostraPin.t);mostraPin.t=setTimeout(function(){pinScr.className='';leggi()},Math.max(1000,v-Date.now()+1000))}
+}
+function tasto(c){
+  if(pBlocco)return;
+  if(pinScr.classList.contains('err'))mostraPin();
+  if(c==='<'){pinIns=pinIns.slice(0,-1);pallini(pinIns.length);return}
+  if(pinIns.length>=4)return;
+  pinIns+=c;pallini(pinIns.length);
+  if(pinIns.length<4)return;
+  var prova=pinIns;pin=prova;
+  chiama({a:'leggi'}).then(function(d){
+    if(!passa(d)){pin=localStorage.getItem('pin')||'';return} // PIN provato e non confermato: non resta in uso
+    localStorage.setItem('pin',prova);pinScr.className='';
+    if(d.errore){avviso('Errore: '+d.errore,true);return}
+    carica(d);
+  }).catch(function(){pin='';mostraPin();avviso('Connessione assente: riprova',true)});
+}
+(function(){var h='';for(var i=1;i<=9;i++)h+='<button class="t">'+i+'</button>';
+  tasti.innerHTML=h+'<span></span><button class="t">0</button><button class="t az" aria-label="Cancella" data-c="<">⌫</button>';
+  tasti.onclick=function(e){var b=e.target.closest('button');if(b)tasto(b.dataset.c||b.textContent)};
+  document.addEventListener('keydown',function(e){if(!pinScr.classList.contains('on'))return;
+    if(/^\d$/.test(e.key))tasto(e.key);else if(e.key==='Backspace')tasto('<')});
+})();
 
 function gruppo(){return pers.filter(function(p){return tab==='VF'?p.q==='VF':p.q!=='VF'}).sort(ord)}
 function render(){
@@ -208,9 +273,6 @@ function correggi(voce){var v=arch.find(function(x){return x.voce===voce});apri(
 function annulla(voce){var v=arch.find(function(x){return x.voce===voce});
   if(!confirm('Annullare '+hm(v.m)+' ore di '+v.n+'?'))return;invia({a:'annulla',voce:voce})}
 
-function collega(){var u=fApi.value.trim(),m=u.match(/[?&]api=([^&]+)/);if(m)u=decodeURIComponent(m[1]);
-  if(!RE_API.test(u)){avviso('Link non valido',true);return}
-  localStorage.setItem('api',u);location.reload()}
 leggi();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
